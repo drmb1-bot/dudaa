@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O Quarto Escuro</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Animações e Estilos Personalizados */
+        @keyframes fadeInSlow {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-slow {
+            animation: fadeInSlow 2s ease-out forwards;
+        }
+        .animate-fade-in {
+            animation: fadeInSlow 1s ease-out forwards;
+        }
+        
+        /* Ocultar elementos para navegação */
+        .screen {
+            display: none;
+        }
+        .screen.active {
+            display: flex;
+        }
+
+        /* Foco personalizado nos inputs */
+        input:focus {
+            outline: none;
+        }
+
+        /* Prevenir seleção de texto para vibe de jogo */
+        .select-none {
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Inputs resolvidos */
+        .input-solved {
+            border-color: #8b5a2b !important;
+            color: #8b5a2b !important;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-[#0a0908] text-[#d4c4a8] relative overflow-hidden select-none font-serif">
+    
+    <!-- Filtro de grão/ruído estilo Rusty Lake -->
+    <div class="absolute inset-0 opacity-[0.04] pointer-events-none z-50" 
+         style='background-image: url("data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.8%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E");'>
+    </div>
+
+    <!-- Vinheta escura nas bordas -->
+    <div class="absolute inset-0 pointer-events-none shadow-[inset_0_0_150px_rgba(0,0,0,0.95)] z-40"></div>
+
+    <!-- Conteúdo com efeito de transição -->
+    <div id="main-container" class="transition-opacity duration-500 w-full min-h-screen flex items-center justify-center opacity-100 z-10 relative">
+        
+        <!-- ================= TELA 0: ENTRADA ================= -->
+        <div id="screen-login" class="screen active flex-col items-center justify-center w-full max-w-md mx-auto p-6 text-center">
+            <i data-lucide="key" class="w-12 h-12 text-[#4a3f35] mb-8"></i>
+            <h1 class="text-2xl font-serif text-[#e6d5b8] mb-6 tracking-widest">A Porta da Mente</h1>
+            <p class="font-serif text-[#c2b296] mb-8 leading-relaxed">
+                Para entrar nesta dimensão, o sistema exige a identificação daquela que detém a chave deste mistério.
+            </p>
+            <form id="login-form" class="w-full relative">
+                <input
+                    id="login-input"
+                    type="text"
+                    placeholder="INSIRA SEU NOME"
+                    class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] focus:border-[#d4c4a8] text-center py-2 text-xl font-serif outline-none tracking-widest uppercase transition-colors"
+                    autocomplete="off"
+                    spellcheck="false"
+                />
+                <button type="submit" class="hidden">Submit</button>
+            </form>
+        </div>
+
+        <!-- ================= FASE 1: QUARTO PRINCIPAL ================= -->
+        <div id="screen-room" class="screen flex-col items-center justify-center w-full max-w-2xl mx-auto p-4">
+            <h1 class="text-3xl font-serif text-[#e6d5b8] mb-12 tracking-widest text-center">Fase I: O Quarto Escuro</h1>
+            
+            <div class="grid grid-cols-2 gap-6 w-full">
+                <button onclick="changeScreen('journal')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="book-open" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">O Diário</span>
+                </button>
+                <button onclick="changeScreen('box')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group relative">
+                    <i data-lucide="box" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">A Caixa</span>
+                    <span id="box-unlocked-badge" class="hidden absolute top-2 right-2 text-[#4a3f35] text-xs">Aberta</span>
+                </button>
+                <button onclick="changeScreen('radio')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="radio" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">O Rádio</span>
+                </button>
+                <button onclick="changeScreen('typewriter')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="typewriter" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">A Máquina</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="screen-journal" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6">
+            <div class="bg-[#e6d5b8] text-[#2c241b] p-8 md:p-12 shadow-[0_0_30px_rgba(0,0,0,0.8)] w-full rotate-[-1deg]">
+                <h2 class="text-2xl font-serif font-bold mb-6 border-b border-[#8a7b63] pb-2">12 de Outubro</h2>
+                <p class="font-serif text-lg leading-relaxed mb-4">O silêncio neste quarto é ensurdecedor. Procuro as respostas nos artefatos antigos.</p>
+                <p class="font-serif text-lg leading-relaxed mb-4">Descobri que a caixa de madeira só se abre com o peso da história. Exige o ano em que as pedras do maior monumento ao luto e à memória — o grande mausoléu de mármore branco na Índia (Taj Mahal) — foram finalmente erguidas por completo.</p>
+                <p class="font-serif text-lg leading-relaxed">Sem essa data, não há válvula. Sem válvula, o rádio não canta. E se o rádio não cantar em sua linguagem de bipes e silêncios curtos, a máquina de escrever nunca revelará a verdade.</p>
+            </div>
+            <button onclick="changeScreen('room')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+            </button>
+        </div>
+
+        <div id="screen-box" class="screen flex-col items-center justify-center w-full max-w-md mx-auto p-6">
+            <div class="bg-[#1c1815] border border-[#3a2e24] p-10 shadow-2xl w-full flex flex-col items-center">
+                <i id="box-icon" data-lucide="box" class="w-16 h-16 mb-8 text-[#4a3f35] transition-colors"></i>
+                <div id="box-locked-view" class="w-full flex flex-col items-center">
+                    <p class="font-serif text-center mb-8 text-[#c2b296]">Cadeado de latão. Exige 4 dígitos (Ano).</p>
+                    <form id="box-form" class="w-full relative">
+                        <input id="box-input" type="text" maxlength="4" placeholder="____" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] focus:border-[#d4c4a8] text-center py-2 text-3xl font-serif outline-none tracking-[1em] transition-colors" autocomplete="off" />
+                        <button type="submit" class="hidden">Submit</button>
+                    </form>
+                </div>
+                <div id="box-unlocked-view" class="hidden text-center animate-fade-in">
+                    <p class="font-serif text-[#e6d5b8] text-lg mb-4">A fechadura cedeu.</p>
+                    <p class="font-serif text-[#8a7b63]">Você encontrou a válvula do rádio.</p>
+                    <button onclick="fixRadioAndGo()" class="mt-6 px-6 py-2 border border-[#5c4033] text-[#c2b296] hover:bg-[#5c4033] hover:text-[#e6d5b8] transition-colors font-serif tracking-widest uppercase text-xs">Levar para o rádio</button>
+                </div>
+            </div>
+            <button onclick="changeScreen('room')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+            </button>
+        </div>
+
+        <div id="screen-radio" class="screen flex-col items-center justify-center w-full max-w-md mx-auto p-6">
+            <div class="bg-[#1c1815] border border-[#3a2e24] p-10 shadow-2xl w-full flex flex-col items-center relative overflow-hidden">
+                <div id="radio-pulse" class="hidden absolute inset-0 bg-yellow-900/10 mix-blend-overlay animate-pulse pointer-events-none"></div>
+                <i id="radio-icon" data-lucide="radio" class="w-20 h-20 mb-8 text-[#4a3f35] transition-colors duration-300"></i>
+                <div id="radio-broken-view">
+                    <p class="font-serif text-center text-[#c2b296]">Falta uma válvula. Não emite som.</p>
+                </div>
+                <div id="radio-fixed-view" class="hidden text-center w-full">
+                    <p class="font-serif text-[#c2b296] mb-8">Válvula encaixada. A luz se acendeu.</p>
+                    <button id="play-morse-btn" onclick="playMorseCode()" class="w-full flex items-center justify-center gap-3 px-6 py-4 border border-[#5c4033] text-[#e6d5b8] bg-[#26201c] hover:bg-[#3a2e24] transition-colors font-serif tracking-widest uppercase text-sm disabled:opacity-50">
+                        <i data-lucide="volume-2" class="w-5 h-5"></i> <span id="morse-btn-text">Sintonizar Código Morse</span>
+                    </button>
+                </div>
+            </div>
+            <button onclick="changeScreen('room')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+            </button>
+        </div>
+
+        <div id="screen-typewriter" class="screen flex-col items-center justify-center w-full max-w-lg mx-auto p-6">
+            <div class="bg-[#1c1815] border border-[#3a2e24] p-10 shadow-2xl w-full flex flex-col items-center">
+                <i data-lucide="typewriter" class="w-16 h-16 mb-6 text-[#4a3f35]"></i>
+                
+                <!-- Fase Trancada -->
+                <div id="tw-locked-view" class="w-full">
+                    <div class="w-full bg-[#e6d5b8] p-6 mb-8 text-[#2c241b] shadow-inner font-mono relative">
+                        <p class="mb-4">"Qual é a palavra oculta que ecoa nas ondas morse do rádio?"</p>
+                        <form id="tw-form" class="relative mt-6">
+                            <span class="text-[#2c241b] font-bold mr-2">></span>
+                            <input id="tw-input" type="text" class="bg-transparent border-none outline-none text-[#2c241b] font-mono font-bold uppercase w-3/4 placeholder-[#8a7b63]" placeholder="INSERIR PALAVRA" autocomplete="off" spellcheck="false"/>
+                        </form>
+                    </div>
+                    <button onclick="handleTypewriterSubmit(event)" class="w-full justify-center px-8 py-3 bg-[#26201c] border border-[#3a2e24] text-[#d4c4a8] hover:bg-[#3a2e24] hover:text-[#e6d5b8] transition-all uppercase tracking-widest text-sm flex items-center gap-2">
+                        <i data-lucide="key-round" class="w-4 h-4"></i> Digitar
+                    </button>
+                </div>
+
+                <!-- Fase Destrancada -->
+                <div id="tw-unlocked-view" class="hidden text-center w-full animate-fade-in">
+                    <p class="font-serif text-[#e6d5b8] text-lg mb-6">A palavra foi aceita. A estante recuou, revelando uma passagem secreta.</p>
+                    <button onclick="changeScreen('office')" class="w-full justify-center px-8 py-3 bg-[#5c4033] border border-[#8b5a2b] text-[#e6d5b8] hover:bg-[#8b5a2b] transition-all uppercase tracking-widest text-sm flex items-center gap-2">
+                        Avançar para o Escritório <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <button onclick="changeScreen('room')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar
+            </button>
+        </div>
+
+        <!-- ================= FASE 2: O ESCRITÓRIO ================= -->
+        <div id="screen-office" class="screen flex-col items-center justify-center w-full max-w-2xl mx-auto p-4">
+            <h1 class="text-3xl font-serif text-[#e6d5b8] mb-12 tracking-widest text-center">Fase II: O Escritório</h1>
+            <div class="grid grid-cols-2 gap-6 w-full">
+                <button onclick="changeScreen('office-book')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="book" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">Livro de História</span>
+                </button>
+                <button onclick="changeScreen('office-board')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="monitor" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">Quadro Binário</span>
+                </button>
+                <button onclick="changeScreen('office-poem')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="file-text" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">Poema Rasgado</span>
+                </button>
+                <button onclick="changeScreen('office-safe')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group relative">
+                    <i data-lucide="lock" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">O Cofre Central</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pistas Fase 2 -->
+        <div id="screen-office-book" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="book" class="w-16 h-16 text-[#4a3f35] mb-8"></i>
+            <p class="font-serif text-xl leading-relaxed text-[#c2b296] bg-[#1c1815] p-8 border border-[#3a2e24]">"A queda do Império Romano do Ocidente ocorreu em um ano que marcou o fim sangrento da Antiguidade."</p>
+            <button onclick="changeScreen('office')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+        
+        <div id="screen-office-board" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="monitor" class="w-16 h-16 text-[#4a3f35] mb-8"></i>
+            <p class="font-mono text-xl leading-relaxed text-[#e6d5b8] bg-[#1c1815] p-8 border border-[#3a2e24] tracking-widest">01000001 <br/> 01001101 <br/> 01001111 <br/> 01010010 <br/><br/><span class="text-sm text-[#8a7b63] font-serif">"A linguagem das máquinas esconde o maior dos sentimentos."</span></p>
+            <button onclick="changeScreen('office')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <div id="screen-office-poem" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="file-text" class="w-16 h-16 text-[#4a3f35] mb-8"></i>
+            <div class="font-serif text-xl leading-relaxed text-[#2c241b] bg-[#e6d5b8] p-8 shadow-[0_0_20px_rgba(0,0,0,0.5)] rotate-[2deg]">
+                <p><strong>L</strong>onge vão as horas,</p>
+                <p><strong>Ú</strong>ltimas memórias,</p>
+                <p><strong>A</strong>ntes da aurora.</p>
+                <p class="mt-6 text-sm italic text-[#8a7b63]">O padrão invisível revela a palavra que ilumina a escuridão.</p>
+            </div>
+            <button onclick="changeScreen('office')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <!-- Cofre Fase 2 -->
+        <div id="screen-office-safe" class="screen flex-col items-center justify-center w-full max-w-lg mx-auto p-6">
+            <div class="bg-[#1c1815] border border-[#3a2e24] p-10 shadow-2xl w-full flex flex-col items-center">
+                <i data-lucide="lock" class="w-12 h-12 mb-6 text-[#4a3f35]"></i>
+                <h2 class="text-xl font-serif text-[#e6d5b8] mb-8">Cofre de 3 Fechaduras</h2>
+                
+                <div id="office-safe-inputs" class="w-full space-y-6">
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">Tradução Binária</label>
+                        <input id="safe-bin" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none uppercase" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">Ano da Queda</label>
+                        <input id="safe-year" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">Padrão Oculto</label>
+                        <input id="safe-pattern" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none uppercase" autocomplete="off" />
+                    </div>
+                    <button onclick="checkOfficeSafe()" class="w-full justify-center px-8 py-3 bg-[#26201c] border border-[#3a2e24] text-[#d4c4a8] hover:bg-[#3a2e24] transition-all uppercase tracking-widest text-sm mt-4">Tentar Desbloquear</button>
+                </div>
+
+                <div id="office-safe-success" class="hidden text-center w-full animate-fade-in mt-4">
+                    <p class="font-serif text-[#e6d5b8] text-lg mb-6">O cofre abriu. Uma lufada de vento frio indica o caminho.</p>
+                    <button onclick="changeScreen('garden')" class="w-full justify-center px-8 py-3 bg-[#5c4033] border border-[#8b5a2b] text-[#e6d5b8] hover:bg-[#8b5a2b] transition-all uppercase tracking-widest text-sm flex items-center gap-2">
+                        Avançar para o Jardim <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <button onclick="changeScreen('office')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <!-- ================= FASE 3: O JARDIM DE INVERNO ================= -->
+        <div id="screen-garden" class="screen flex-col items-center justify-center w-full max-w-2xl mx-auto p-4">
+            <h1 class="text-3xl font-serif text-[#e6d5b8] mb-12 tracking-widest text-center">Fase III: O Jardim de Inverno</h1>
+            <div class="grid grid-cols-2 gap-6 w-full">
+                <button onclick="changeScreen('garden-statue')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="user" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">A Estátua</span>
+                </button>
+                <button onclick="changeScreen('garden-sundial')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="sun" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">Relógio de Sol</span>
+                </button>
+                <button onclick="changeScreen('garden-lantern')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="lamp" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">A Lanterna</span>
+                </button>
+                <button onclick="changeScreen('garden-gate')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group relative">
+                    <i data-lucide="door-open" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">O Portão Gélido</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pistas Fase 3 -->
+        <div id="screen-garden-statue" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="user" class="w-16 h-16 text-[#4a3f35] mb-8"></i>
+            <p class="font-serif text-xl leading-relaxed text-[#c2b296] bg-[#1c1815] p-8 border border-[#3a2e24] italic">"Falo sem boca e ouço sem ouvidos. Não tenho corpo, mas ganho vida com o vento."</p>
+            <button onclick="changeScreen('garden')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <div id="screen-garden-sundial" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="sun" class="w-16 h-16 text-[#4a3f35] mb-8"></i>
+            <div class="bg-[#1c1815] p-8 border border-[#3a2e24]">
+                <p class="font-serif text-lg text-[#c2b296] mb-4">Uma cifra Atbash. O princípio é o fim (A=Z, B=Y, C=X...).</p>
+                <p class="text-3xl font-mono text-[#e6d5b8] tracking-[0.5em]">MLRGV</p>
+                <p class="mt-4 text-sm text-[#8a7b63]">"Decifra a palavra que domina as sombras."</p>
+            </div>
+            <button onclick="changeScreen('garden')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <div id="screen-garden-lantern" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="lamp" class="w-16 h-16 text-[#4a3f35] mb-8 animate-pulse"></i>
+            <div class="bg-[#1c1815] p-8 border border-[#3a2e24]">
+                <p class="font-serif text-lg text-[#c2b296] mb-4">A luz pisca intermitentemente, revelando um código Morse visual:</p>
+                <p class="text-2xl font-mono text-[#e6d5b8] tracking-widest">
+                    -... &nbsp; . &nbsp; .-.. &nbsp; . &nbsp; --.. &nbsp; .-
+                </p>
+            </div>
+            <button onclick="changeScreen('garden')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <!-- Portão Fase 3 -->
+        <div id="screen-garden-gate" class="screen flex-col items-center justify-center w-full max-w-lg mx-auto p-6">
+            <div class="bg-[#1c1815] border border-[#3a2e24] p-10 shadow-2xl w-full flex flex-col items-center">
+                <i data-lucide="door-open" class="w-12 h-12 mb-6 text-[#4a3f35]"></i>
+                <h2 class="text-xl font-serif text-[#e6d5b8] mb-8">Fechaduras de Pedra</h2>
+                
+                <div id="garden-gate-inputs" class="w-full space-y-6">
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">Resposta da Charada</label>
+                        <input id="gate-riddle" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none uppercase" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">A Cifra Decodificada</label>
+                        <input id="gate-cipher" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none uppercase" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">O Código Visual</label>
+                        <input id="gate-morse" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none uppercase" autocomplete="off" />
+                    </div>
+                    <button onclick="checkGardenGate()" class="w-full justify-center px-8 py-3 bg-[#26201c] border border-[#3a2e24] text-[#d4c4a8] hover:bg-[#3a2e24] transition-all uppercase tracking-widest text-sm mt-4">Forçar Portão</button>
+                </div>
+
+                <div id="garden-gate-success" class="hidden text-center w-full animate-fade-in mt-4">
+                    <p class="font-serif text-[#e6d5b8] text-lg mb-6">As pedras deslizam. O caminho para o Sótão poeirento se revela.</p>
+                    <button onclick="changeScreen('attic')" class="w-full justify-center px-8 py-3 bg-[#5c4033] border border-[#8b5a2b] text-[#e6d5b8] hover:bg-[#8b5a2b] transition-all uppercase tracking-widest text-sm flex items-center gap-2">
+                        Subir para o Sótão <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <button onclick="changeScreen('garden')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <!-- ================= FASE 4: O SÓTÃO ================= -->
+        <div id="screen-attic" class="screen flex-col items-center justify-center w-full max-w-2xl mx-auto p-4">
+            <h1 class="text-3xl font-serif text-[#e6d5b8] mb-12 tracking-widest text-center">Fase IV: O Sótão</h1>
+            <div class="grid grid-cols-2 gap-6 w-full">
+                <button onclick="changeScreen('attic-hex')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="map" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">Planta Misteriosa</span>
+                </button>
+                <button onclick="changeScreen('attic-bust')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="landmark" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">O Busto Antigo</span>
+                </button>
+                <button onclick="changeScreen('attic-note')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group">
+                    <i data-lucide="scroll" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">Nota Rasgada</span>
+                </button>
+                <button onclick="changeScreen('attic-chest')" class="flex flex-col items-center p-8 border border-[#3a2e24] bg-[#1c1815] hover:bg-[#26201c] transition-all group relative">
+                    <i data-lucide="archive" class="w-12 h-12 text-[#8a7b63] group-hover:text-[#e6d5b8] transition-colors mb-4"></i>
+                    <span class="font-serif tracking-widest uppercase text-sm">O Baú Final</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pistas Fase 4 -->
+        <div id="screen-attic-hex" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="map" class="w-16 h-16 text-[#4a3f35] mb-8"></i>
+            <div class="bg-[#1c1815] p-8 border border-[#3a2e24]">
+                <p class="font-serif text-lg text-[#c2b296] mb-4">Números pintados com tinta gasta. Um sistema hexadecimal:</p>
+                <p class="text-3xl font-mono text-[#e6d5b8] tracking-[0.5em]">56 49 44 41</p>
+                <p class="mt-4 text-sm text-[#8a7b63]">"A conversão de base 16 para texto revela a essência de tudo."</p>
+            </div>
+            <button onclick="changeScreen('attic')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <div id="screen-attic-bust" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="landmark" class="w-16 h-16 text-[#4a3f35] mb-8"></i>
+            <p class="font-serif text-xl leading-relaxed text-[#c2b296] bg-[#1c1815] p-8 border border-[#3a2e24]">"A deusa grega da sabedoria, da guerra estratégica e das artes, cujo nome batizou a capital do seu povo."</p>
+            <button onclick="changeScreen('attic')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <div id="screen-attic-note" class="screen flex-col items-center justify-center w-full max-w-xl mx-auto p-6 text-center">
+            <i data-lucide="scroll" class="w-16 h-16 text-[#4a3f35] mb-8"></i>
+            <div class="font-serif text-xl leading-relaxed text-[#2c241b] bg-[#e6d5b8] p-8 shadow-[0_0_20px_rgba(0,0,0,0.5)] rotate-[-2deg]">
+                <p>Retire a letra certa no lugar certo:</p>
+                <br/>
+                <p>A 1ª de <strong>M</strong>ar</p>
+                <p>A 2ª de C<strong>É</strong>u</p>
+                <p>A 3ª de ro<strong>D</strong>a</p>
+                <p>A 4ª de vid<strong>O</strong></p>
+                <p class="mt-6 text-sm italic text-[#8a7b63]">A junção forma o sentimento que você deve abandonar agora.</p>
+            </div>
+            <button onclick="changeScreen('attic')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+        <!-- Baú Fase 4 -->
+        <div id="screen-attic-chest" class="screen flex-col items-center justify-center w-full max-w-lg mx-auto p-6">
+            <div class="bg-[#1c1815] border border-[#3a2e24] p-10 shadow-2xl w-full flex flex-col items-center">
+                <i data-lucide="archive" class="w-12 h-12 mb-6 text-[#4a3f35]"></i>
+                <h2 class="text-xl font-serif text-[#e6d5b8] mb-8">O Baú de 3 Selos</h2>
+                
+                <div id="attic-chest-inputs" class="w-full space-y-6">
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">A Conversão Hex</label>
+                        <input id="chest-hex" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none uppercase" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">O Nome da Deusa</label>
+                        <input id="chest-bust" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none uppercase" autocomplete="off" />
+                    </div>
+                    <div>
+                        <label class="text-xs text-[#8a7b63] uppercase tracking-widest">O Padrão da Nota</label>
+                        <input id="chest-note" type="text" class="w-full bg-transparent border-b-2 border-[#5c4033] text-[#e6d5b8] text-center py-2 text-xl font-serif outline-none uppercase" autocomplete="off" />
+                    </div>
+                    <button onclick="checkAtticChest()" class="w-full justify-center px-8 py-3 bg-[#26201c] border border-[#3a2e24] text-[#d4c4a8] hover:bg-[#3a2e24] transition-all uppercase tracking-widest text-sm mt-4">Romper os Selos</button>
+                </div>
+
+                <div id="attic-chest-success" class="hidden text-center w-full animate-fade-in mt-4">
+                    <p class="font-serif text-[#e6d5b8] text-lg mb-6">O último baú se abriu. A jornada chegou ao fim.</p>
+                    <button onclick="changeScreen('end')" class="w-full justify-center px-8 py-3 bg-[#5c4033] border border-[#8b5a2b] text-[#e6d5b8] hover:bg-[#8b5a2b] transition-all uppercase tracking-widest text-sm flex items-center gap-2">
+                        Ler a Mensagem <i data-lucide="mail" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+            <button onclick="changeScreen('attic')" class="mt-8 flex items-center gap-2 text-[#8a7b63] hover:text-[#e6d5b8] transition-colors uppercase tracking-widest text-sm"><i data-lucide="arrow-left" class="w-4 h-4"></i> Voltar</button>
+        </div>
+
+
+        <!-- ================= TELA FINAL ================= -->
+        <div id="screen-end" class="screen flex-col items-center justify-center w-full max-w-2xl mx-auto p-8 text-center">
+            <div class="animate-fade-in-slow space-y-8">
+                <h1 class="text-3xl md:text-4xl font-serif text-[#e6d5b8] tracking-widest mb-12 border-b border-[#3a2e24] pb-6">
+                    O Fim do Mistério.
+                </h1>
+                
+                <p class="font-serif text-lg md:text-xl text-[#c2b296] leading-relaxed">
+                    Olá, <span class="text-[#e6d5b8] italic">Maria Eduarda</span>.
+                </p>
+
+                <p class="font-serif text-lg md:text-xl text-[#c2b296] leading-relaxed">
+                    Se você conseguiu destrancar todos os códigos, decifrar os enigmas, ler os padrões e chegar até aqui, meu plano funcionou. Sua inteligência é fascinante.
+                </p>
+
+                <p class="font-serif text-lg md:text-xl text-[#c2b296] leading-relaxed">
+                    A verdade é que todo este ambiente sombrio, cheio de cofres e máquinas antigas, foi apenas um pretexto. Acho você uma pessoa incrivelmente especial e queria mostrar isso de uma forma diferente.
+                </p>
+
+                <p class="font-serif text-lg md:text-xl text-[#c2b296] leading-relaxed">
+                    Decidi dedicar meu tempo livre a programar este pequeno universo apenas com a esperança de conseguir arrancar um sorriso seu e proporcionar a você alguns minutos de diversão fora do comum.
+                </p>
+
+                <p class="font-serif text-lg md:text-xl text-[#c2b296] leading-relaxed">
+                    Espero de coração que você tenha gostado da exploração. Foi tudo pensado e feito com muito carinho.
+                </p>
+
+                <div class="pt-12">
+                    <p class="text-sm font-serif text-[#8a7b63] italic">
+                        A transmissão foi encerrada.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script Principal -->
+    <script>
+        // Inicializar ícones
+        lucide.createIcons();
+
+        // Estado do jogo
+        let isPlayingMorse = false;
+        let transitioning = false;
+
+        // --- UTILITÁRIOS ---
+        const normalizeString = (str) => {
+            return str.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        };
+
+        // --- NAVEGAÇÃO ---
+        function changeScreen(screenId) {
+            if (transitioning) return;
+            transitioning = true;
+            
+            const container = document.getElementById('main-container');
+            container.classList.add('opacity-0');
+
+            setTimeout(() => {
+                // Esconder todas as telas
+                document.querySelectorAll('.screen').forEach(el => {
+                    el.classList.remove('active');
+                });
+                
+                // Mostrar a nova tela
+                const newScreen = document.getElementById(`screen-${screenId}`);
+                if (newScreen) newScreen.classList.add('active');
+
+                container.classList.remove('opacity-0');
+                transitioning = false;
+
+                // Auto focus nos inputs se existirem na nova tela
+                const input = newScreen.querySelector('input');
+                if (input && !input.closest('.hidden')) {
+                    input.focus();
+                }
+
+            }, 500);
+        }
+
+        // --- FEEDBACK DE ERRO ---
+        function triggerError(inputId) {
+            const input = document.getElementById(inputId);
+            input.classList.remove('border-[#5c4033]', 'text-[#e6d5b8]');
+            input.classList.add('border-red-900', 'text-red-900');
+            
+            setTimeout(() => {
+                input.classList.add('border-[#5c4033]', 'text-[#e6d5b8]');
+                input.classList.remove('border-red-900', 'text-red-900');
+            }, 600);
+        }
+
+        function markSolved(inputId) {
+            const input = document.getElementById(inputId);
+            input.classList.add('input-solved');
+        }
+
+        // --- TELA DE LOGIN ---
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const val = normalizeString(document.getElementById('login-input').value);
+            if (val === 'maria eduarda' || val === 'duda' || val === 'maria') {
+                changeScreen('room');
+            } else {
+                triggerError('login-input');
+            }
+        });
+
+        // --- FASE 1: LÓGICA DA CAIXA ---
+        document.getElementById('box-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const inputVal = document.getElementById('box-input').value;
+            if (inputVal.trim() === '1653') {
+                document.getElementById('box-locked-view').classList.add('hidden');
+                document.getElementById('box-unlocked-view').classList.remove('hidden');
+                
+                const boxIcon = document.getElementById('box-icon');
+                boxIcon.classList.remove('text-[#4a3f35]');
+                boxIcon.classList.add('text-[#8b5a2b]');
+
+                document.getElementById('box-unlocked-badge').classList.remove('hidden');
+            } else {
+                triggerError('box-input');
+            }
+        });
+
+        function fixRadioAndGo() {
+            document.getElementById('radio-broken-view').classList.add('hidden');
+            document.getElementById('radio-fixed-view').classList.remove('hidden');
+            changeScreen('radio');
+        }
+
+        // --- FASE 1: MÁQUINA DE ESCREVER ---
+        function handleTypewriterSubmit(e) {
+            if(e) e.preventDefault();
+            const inputEl = document.getElementById('tw-input');
+            const normInput = normalizeString(inputEl.value);
+            
+            if (normInput === 'tempo') {
+                document.getElementById('tw-locked-view').classList.add('hidden');
+                document.getElementById('tw-unlocked-view').classList.remove('hidden');
+            } else {
+                triggerError('tw-input');
+            }
+        }
+
+        // --- FASE 2: COFRE DO ESCRITÓRIO ---
+        function checkOfficeSafe() {
+            const bin = normalizeString(document.getElementById('safe-bin').value);
+            const year = normalizeString(document.getElementById('safe-year').value);
+            const pattern = normalizeString(document.getElementById('safe-pattern').value);
+            
+            let solved = 0;
+            
+            if (bin === 'amor') { markSolved('safe-bin'); solved++; } else if(bin !== '') triggerError('safe-bin');
+            if (year === '476') { markSolved('safe-year'); solved++; } else if(year !== '') triggerError('safe-year');
+            if (pattern === 'lua') { markSolved('safe-pattern'); solved++; } else if(pattern !== '') triggerError('safe-pattern');
+
+            if (solved === 3) {
+                document.getElementById('office-safe-inputs').classList.add('hidden');
+                document.getElementById('office-safe-success').classList.remove('hidden');
+            }
+        }
+
+        // --- FASE 3: PORTÃO DO JARDIM ---
+        function checkGardenGate() {
+            const riddle = normalizeString(document.getElementById('gate-riddle').value);
+            const cipher = normalizeString(document.getElementById('gate-cipher').value);
+            const morse = normalizeString(document.getElementById('gate-morse').value);
+            
+            let solved = 0;
+            
+            if (riddle === 'eco') { markSolved('gate-riddle'); solved++; } else if(riddle !== '') triggerError('gate-riddle');
+            if (cipher === 'noite') { markSolved('gate-cipher'); solved++; } else if(cipher !== '') triggerError('gate-cipher');
+            if (morse === 'beleza') { markSolved('gate-morse'); solved++; } else if(morse !== '') triggerError('gate-morse');
+
+            if (solved === 3) {
+                document.getElementById('garden-gate-inputs').classList.add('hidden');
+                document.getElementById('garden-gate-success').classList.remove('hidden');
+            }
+        }
+
+        // --- FASE 4: BAÚ DO SÓTÃO ---
+        function checkAtticChest() {
+            const hex = normalizeString(document.getElementById('chest-hex').value);
+            const bust = normalizeString(document.getElementById('chest-bust').value);
+            const note = normalizeString(document.getElementById('chest-note').value);
+            
+            let solved = 0;
+            
+            if (hex === 'vida') { markSolved('chest-hex'); solved++; } else if(hex !== '') triggerError('chest-hex');
+            if (bust === 'atena' || bust === 'atenas') { markSolved('chest-bust'); solved++; } else if(bust !== '') triggerError('chest-bust');
+            if (note === 'medo') { markSolved('chest-note'); solved++; } else if(note !== '') triggerError('chest-note');
+
+            if (solved === 3) {
+                document.getElementById('attic-chest-inputs').classList.add('hidden');
+                document.getElementById('attic-chest-success').classList.remove('hidden');
+            }
+        }
+
+        // --- MOTOR DE ÁUDIO PARA CÓDIGO MORSE ---
+        async function playMorseCode() {
+            if (isPlayingMorse) return;
+            isPlayingMorse = true;
+
+            const btn = document.getElementById('play-morse-btn');
+            const btnText = document.getElementById('morse-btn-text');
+            const pulse = document.getElementById('radio-pulse');
+            const radioIcon = document.getElementById('radio-icon');
+
+            btn.disabled = true;
+            btnText.innerText = 'Transmitindo...';
+            pulse.classList.remove('hidden');
+            radioIcon.classList.remove('text-[#4a3f35]');
+            radioIcon.classList.add('text-yellow-600');
+
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioCtx = new AudioContext();
+            
+            // É fundamental garantir que o AudioContext não esteja "suspenso" pelos navegadores
+            if (audioCtx.state === 'suspended') {
+                await audioCtx.resume();
+            }
+            
+            const dot = 120; // 120ms
+            const dash = 360; // 360ms
+            const freq = 550; // Hz
+
+            const playTone = (durationMs) => {
+                return new Promise(resolve => {
+                    const oscillator = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    
+                    oscillator.type = 'sine';
+                    oscillator.frequency.value = freq;
+                    
+                    const t = audioCtx.currentTime;
+                    const dur = durationMs / 1000;
+                    
+                    // Curva de envelope (Attack/Release) para evitar cliques de áudio
+                    gainNode.gain.setValueAtTime(0, t);
+                    gainNode.gain.linearRampToValueAtTime(1, t + 0.02);
+                    gainNode.gain.setValueAtTime(1, t + dur - 0.02);
+                    gainNode.gain.linearRampToValueAtTime(0, t + dur);
+
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    
+                    oscillator.start(t);
+                    oscillator.stop(t + dur);
+                    
+                    setTimeout(() => {
+                        resolve();
+                    }, durationMs);
+                });
+            };
+
+            const pause = (duration) => new Promise(resolve => setTimeout(resolve, duration));
+
+            // Palavra "TEMPO"
+            const sequence = [
+                { t: dash }, 'letterSpace',                                    // T
+                { t: dot }, 'letterSpace',                                     // E
+                { t: dash }, { t: dash }, 'letterSpace',                       // M
+                { t: dot }, { t: dash }, { t: dash }, { t: dot }, 'letterSpace', // P
+                { t: dash }, { t: dash }, { t: dash }                          // O
+            ];
+
+            for (let item of sequence) {
+                if (item === 'letterSpace') {
+                    await pause(dash);
+                } else {
+                    await playTone(item.t);
+                    await pause(dot); // Pausa entre elementos da mesma letra
+                }
+            }
+
+            isPlayingMorse = false;
+            btn.disabled = false;
+            btnText.innerText = 'Sintonizar Código Morse';
+            pulse.classList.add('hidden');
+            radioIcon.classList.add('text-[#4a3f35]');
+            radioIcon.classList.remove('text-yellow-600');
+            
+            // Fechar o contexto quando acabar para poupar memória do navegador
+            audioCtx.close();
+        }
+    </script>
+</body>
+</html>
